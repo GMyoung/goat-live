@@ -1,0 +1,22 @@
+node_modules/
+.renderenv/
+backup-*/
+*.ivf
+*.log
+*.zip
+# Earlier showcase videos and the retired dragon stay in the working folder only.
+*.mp4
+!INK-GOAT.mp4
+Eastern-Dragon.blend
+*.blend1
+__pycache__/
+.claude/
+.blender-kit/
+vendor/
+archive-first-version/*
+!archive-first-version/particles.js
+!archive-first-version/ritual.png
+# Retired dragons: kept locally as history, not part of the show.
+site/assets/eastern-dragon.glb
+site/assets/*.ply.gz
+dragon-blender.py

@@ -1,0 +1,126 @@
+// Material, counterpoint, and solo feature. The second deck keeps flowing
+// through a change of lead. The role of a scene can also change at the drop.
+const partners=[12,0,12,1,0,12,1,0,12,0,1,0,1,0,12];
+// The locked world: Quicksilver, Liquid Fire and Paint Spill carry the whole
+// show. Each new look takes the next hero state, so the goat, a passage of
+// pure fluid and the ink dragon follow one another and never share a look.
+export const world=[0,1,12];
+// Twenty four-bar phrases make one round. The Jade Dragon Social Club wordmark
+// holds eight of them. The Harvey logo opens one and leaves within a second.
+// The goat leads four, the ink dragon two, and five stay pure. The picture
+// behind a hero cuts every bar, and on every beat after a drop.
+export const LOGO_SECONDS=.8;
+// Ways for the outgoing frame to leave. 0 is a plain hard cut.
+export const exits=['cut','wipe','blinds','zoom','iris','slices','diagonal','blocks','doors','push','erode','shutters'];
+const order=[5,1,0,10,8,3,0,7,2,9,0,4,11,6,0,10,5,3];
+// The exit for the look with this number, and how long it takes in beats.
+// The first kick of a drop is a bare cut. While the drop cuts on every beat
+// only the quickest exits are used, so each one is over before the next kick.
+export function exit(look,mode,hit){
+ if(hit)return {style:0,beats:0};
+ if(mode==='drop'){const style=[0,5,0,3,0,9,0,8][look%8];return {style,beats:style?.3:0}}
+ const style=order[look%order.length];
+ return {style,beats:style?(mode==='break'?.9:.5):0}
+}
+export const heroes=['goat','club','fluid','club','dragon','club','goat','club','fluid','logo',
+ 'goat','club','fluid','club','dragon','club','goat','club','fluid','fluid'];
+const features=['alloy','flame','spill','dragon','spill','alloy','flame','goat','alloy','dragon','spill','flame','spill','goat','dragon'];
+export function partner(id,mode){
+ if(id===11)return 0;
+ if(mode==='drop')return id===12?0:12;
+ if(mode==='break')return id===0?12:0;
+ if(mode==='air')return id===12?1:12;
+ if(mode==='bass')return id===1?0:1;
+ return partners[id]
+}
+// Hysteresis keeps the counterpoint from restarting whenever a hi-hat opens.
+// The supporting layer stays for at least eight bars unless the lead changes.
+export class Pairing{
+ update(scene,cue,auto,dt,bpm){
+   this.age=(this.age||0)+dt*bpm/60;
+   const mode=cue.mode||'groove';
+   this.hold=this.mode===mode?this.hold+dt*bpm/60:0;this.mode=mode;
+   const candidate=partner(scene,mode);
+   const stable=mode!=='idle'&&this.hold>=4&&this.age>=32;
+   if(scene!==this.scene||auto&&(cue.hit||stable)){
+     this.scene=scene;
+     if(this.id!==candidate){this.id=candidate;this.age=0}
+   }
+   return this.id
+ }
+}
+export function feature(id){return features[id]}
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ease=x=>clamp(x)**2*(3-2*clamp(x));
+export class Arrangement{
+ constructor(){this.time=0;this.travel=0;this.age=100;this.count=0;this.low=0;this.air=0;this.pre=0;this.state={}}
+ update(f,m){
+   const dt=Math.min(.16,m.dt),step=dt*(m.bpm||128)/60;
+   const {cue,scene}=m;
+   this.time+=dt*m.speed;
+   this.inkTime=(this.inkTime||0)+dt*(.7+.34*m.speed+.27*this.low+.13*this.air);
+   this.low+=(Math.min(1,.68*f.bass+.55*f.kick)-this.low)*(1-Math.exp(-12*dt));
+   this.air+=(f.high-this.air)*(1-Math.exp(-7*dt));
+   this.travel+=dt*m.speed*(.86+.92*this.low+.56*this.air+.48*f.kick);
+   this.pre+=((cue.mode==='break'?1:0)-this.pre)*(1-Math.exp(-dt*(cue.hit?16:2)));
+   if(cue.hit&&!m.refresh){this.age=0;this.count++}
+   else this.age+=step;
+   const phase=this.age;
+   const hit=ease(phase/.42)*(1-ease((phase-.5)/2.8));
+   const style=feature(scene);
+   const target={
+     flame:style==='flame'?1:0,spill:style==='spill'?1:0,
+     heat:scene===11?1:0,mercury:scene===0?1:0,
+     // Palette family of the supporting layer: Liquid Fire is red, the others ink.
+     ember:m.counterpoint===1?1:0
+   };
+   for(const k in target){
+     const last=this.state[k]??target[k];
+     this.state[k]=m.refresh?target[k]:last+(target[k]-last)*(1-Math.exp(-dt*3.1))
+   }
+   const state=this.state;
+   // One slot for both figures. Keep the decks running through the gap.
+   this.beats=(this.beats||0)+step;
+   const mode=m.subject||'auto';
+   const phrase=this.beats%32;
+   if(scene!==this.look){this.look=scene;this.looks=this.looks===undefined?0:this.looks+1}
+   // The conductor numbers the looks. Without one, count scene changes here.
+   const serial=cue.phrase??cue.look??this.looks;
+   if(serial!==this.serial){this.serial=serial;this.lookAge=0;this.lookTime=0;this.quick=true}
+   else{this.lookAge+=step;this.lookTime+=dt}
+   if(cue.hit)this.quick=true;
+   const lead=m.world?heroes[serial%heroes.length]:null;
+   let wanted='fluid';
+   if(mode!=='auto')wanted=mode;
+   // The Harvey logo is a flash: it is gone again within a second.
+   else if(lead==='logo'){
+     wanted=this.lookTime<LOGO_SECONDS?lead:'fluid';
+     if(wanted==='fluid'&&this.kind==='logo')this.quick=true
+   }
+   else if(lead==='club')wanted=this.lookAge<16?lead:'fluid';
+   // Locked world: one hero state per look. A drop inside a fluid look still shows a figure.
+   else if(lead)wanted=lead==='fluid'&&phase<7?(this.count%2?'dragon':'goat'):lead;
+   else if(phase<7)wanted=this.count%2?'dragon':'goat';
+   else if(phrase<8&&(this.beats>=32||scene===0&&this.count===0))wanted='goat';
+   else if(style==='dragon'||style==='goat')wanted=style;
+   if(wanted==='dragon')wanted=mode==='auto'&&m.model?'statue':'scroll';
+   if(wanted==='statue'&&!m.model)wanted='scroll';
+   if(this.kind===undefined||m.refresh){
+     this.kind=wanted;this.level=wanted==='fluid'||cue.hit?0:1;this.gap=0
+   }else if(this.kind!==wanted&&this.kind!=='fluid'){
+     // A new look or a drop is a hard cut: the figure leaves and the next one
+     // lands within a fraction of a beat. Other changes keep the slow bridge.
+     this.level=Math.max(0,this.level-step/(this.quick?.07:.48));
+     if(!this.level){this.kind='fluid';this.gap=this.quick?.04:.35}
+   }else if(this.gap>0)this.gap=Math.max(0,this.gap-step);
+   else{
+     this.kind=wanted;
+     this.level=wanted==='fluid'?0:Math.min(1,this.level+step/(this.quick?.14:.76));
+     if(wanted==='fluid'||this.level>=1)this.quick=false
+   }
+   const opacity=ease(this.level);
+   return {...state,kind:this.kind,badge:['logo','club'].includes(this.kind)?opacity:0,inkTime:this.inkTime,drop:phase<2?this.count:0,dragon:['scroll','statue'].includes(this.kind)?opacity:0,
+     goat:this.kind==='goat'?opacity:0,time:this.time,travel:this.travel,hit,low:this.low,air:this.air,pre:this.pre,
+     wave:Math.min(2,phase*.52),breath:Math.sin(this.time*.86)}
+ }
+}

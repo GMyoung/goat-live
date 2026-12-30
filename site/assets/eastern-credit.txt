@@ -1,0 +1,5 @@
+Eastern Dragon by vinish.dev
+https://vinish.dev/free-3d-models/dragons
+https://vinish-models.pages.dev/dragons/eastern-dragon.glb
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+The original GLB is embedded intact. Stage lighting, camera, material shader, timing and crossfades are adaptations. The Blender version adds a camera, lights and action setup.

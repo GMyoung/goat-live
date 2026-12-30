@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="img-src 'none'; media-src blob:; object-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>G.O.A.T. — Lunar New Year Visualizer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="artist">
+<header>
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 48 42"><path fill="currentColor" d="M0 0 15 7 23 17 16 15 12 10 5 6 10 15 18 19 24 18 30 19 38 15 43 6 36 10 32 15 25 17 33 7 48 0 42 17 35 20 44 19 38 25 33 25 28 34 24 41 20 34 15 25 10 25 4 19 13 20 6 17ZM16 22 21 29 21 24ZM32 22 27 29 27 24Z" fill-rule="evenodd"/></svg><strong>G.O.A.T.</strong><select id="deck" aria-label="Visual set"><option value="artist">Artist set</option><option value="lunar">Lunar set · archive</option></select><select id="subject" aria-label="Featured subject"><option value="auto">Auto mix</option><option value="goat">Original goat</option><option value="scroll">Ink dragon</option><option value="statue" hidden>My model</option><option value="fluid">Fluids only</option><option value="logo">Harvey logo</option><option value="club">Jade Dragon Social Club</option></select></div>
+  <div class="tools">
+    <button id="source" aria-expanded="false" aria-controls="inputs"><i class="meter" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span id="sourceName">Demo beat</span><i data-icon="down"></i></button>
+    <button id="tempo" title="Tempo and sync" aria-label="Tempo and sync" aria-controls="timing" aria-expanded="false"><span id="bpm">128</span> BPM</button>
+    <i class="sep"></i>
+    <button class="icon" id="tune" data-icon="settings" title="Show settings (S)" aria-label="Show settings" aria-controls="settings" aria-expanded="false"></button>
+    <button class="icon" id="full" data-icon="full" title="Fullscreen (F)" aria-label="Fullscreen"></button>
+  </div>
+</header>
+<main class="live immersive" id="stage" aria-label="Audio-reactive stage">
+  <canvas id="concert"></canvas><canvas id="art" hidden></canvas>
+  <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+  <div class="han left" lang="zh">丁未</div><div class="han right" lang="zh">羊年</div>
+  <div id="title" hidden><div id="billboard"><i class="star"></i><h1>YEAR OF THE GOAT</h1><i class="star"></i></div>
+  <div class="sub">LUNAR NEW YEAR <b></b> 2027</div></div>
+  <canvas id="qr" hidden></canvas>
+  <div id="crawl" hidden><div></div></div>
+</main>
+<footer>
+  <section class="playback"><button class="icon" id="play" data-icon="pause" title="Pause (Space)" aria-label="Pause"></button><div><small id="number">SCENE 01 / 15</small><strong id="scene">Quicksilver</strong><small id="pair"></small></div></section>
+  <nav aria-label="Scenes"><button class="icon" id="prev" aria-label="Previous scene" title="Previous scene (←)" data-icon="prev"></button>
+    <div id="scenes"></div>
+    <button class="icon" id="next" aria-label="Next scene" title="Next scene (→)" data-icon="next"></button>
+    <button class="icon" id="library" aria-label="All scenes" title="All scenes (G)" aria-expanded="false" aria-controls="libraryPanel" data-icon="library"></button>
+  </nav>
+  <div class="automatic"><button id="auto" role="switch" aria-checked="true" title="Automatic scene changes (A)"><i data-icon="spark"></i>Auto VJ<span class="switch"></span></button></div>
+</footer>
+<aside id="libraryPanel" hidden><h2>All scenes</h2><div id="gallery"></div></aside>
+<aside id="inputs" hidden>
+  <h2>Audio source</h2>
+  <button class="choice selected" id="demo"><i data-icon="wave"></i>Demo beat</button>
+  <button class="choice" id="mic"><i data-icon="mic"></i>Microphone / Line in</button>
+  <button class="choice" id="system"><i data-icon="speaker"></i>System audio</button>
+  <label id="deviceRow" hidden>Input device<select id="device"></select></label>
+  <button class="choice" id="file"><i data-icon="file"></i>Load audio file</button>
+  <label class="row">Play file through speakers<input type="checkbox" id="monitor" checked></label>
+  <input id="track" hidden type="file" accept="audio/*">
+  <p id="audioHint">Silent 128 BPM preview. Choose System audio to follow this computer, connect a mixer or drop an audio file.</p>
+  <div id="levels"><label>Input level<output id="db"></output></label><div><b></b></div></div>
+  <label>Sensitivity <output id="gainValue"></output><input id="gain" type="range" min="-12" max="24" value="0"></label>
+</aside>
+<aside id="timing" hidden>
+  <h2>Tempo</h2>
+  <label class="row">Detect from audio<input id="detect" type="checkbox" checked></label>
+  <label>Beats per minute<input id="rate" type="number" min="60" max="200" value="128"></label>
+  <div class="row"><button class="action" id="tap">Tap tempo</button><button class="action" id="sync">Set downbeat</button></div>
+  <p>Use a fixed tempo if your mix has irregular kicks. Tap at least three times to set it.</p>
+</aside>
+<aside id="settings" hidden>
+  <h2>Show settings</h2>
+  <button id="references" class="action" aria-controls="sources" aria-expanded="false">Visual sources (R)</button>
+  <label id="worldRow">Art direction<select id="world"><option value="locked" selected>Locked · 3 fluids, 40 patterns, one palette</option><option value="open">Open · 15 fluids, original colours</option></select></label>
+  <label class="row" id="fusionRow">Gold fusion<input id="fusion" type="checkbox" checked></label>
+  <p id="credit"></p>
+  <div id="geometry">
+    <p>Ink dragon · Chen Rong · Nine Dragons, 1244</p>
+    <p id="modelName">Optional local mesh</p>
+    <div class="row"><button id="modelButton" class="action">Load .obj</button><button id="resetModel" class="action" hidden>Clear OBJ</button></div>
+    <input id="modelFile" type="file" hidden accept=".obj">
+  </div>
+  <label>Goat form<select id="form"><option value="ritual" selected>Baphomet · V3</option><option value="wild">Feral · V2</option><option value="goat">Classic</option></select></label>
+  <label>Scene length<select id="length"><option value="0">Adaptive · 1 bar, every beat on a drop</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="16">16 bars</option><option value="32">32 bars</option><option value="64">64 bars</option></select></label>
+  <label>Beat threshold <output id="gateValue"></output><input id="threshold" type="range" min="25" max="85" value="52"></label>
+  <label>Impact <output id="impactValue"></output><input id="impact" type="range" min="0" max="200" value="125"></label>
+  <label>Dynamics <output id="dynamicsValue"></output><input id="dynamics" type="range" min="0" max="100" value="100"></label>
+  <label class="row">Phrase blackout<input type="checkbox" id="blackout" checked></label>
+  <label class="row">Dynamic camera<input type="checkbox" id="camera" checked></label>
+  <label><span id="signalLabel">Flow depth</span> <output id="signalValue"></output><input id="signal" type="range" min="0" max="100" value="92"></label>
+  <label>Particle size <output id="pointValue"></output><input id="pointSize" type="range" min="60" max="145" value="96"></label>
+  <label>Motion <output id="intensityValue"></output><input id="intensity" type="range" min="0" max="150" value="105"></label>
+  <label class="row">Atmosphere<input id="shaders" type="checkbox" checked></label>
+  <label class="row">G.O.A.T. meme drops<input id="meme" type="checkbox" checked></label>
+  <label class="row">Scrolling type<input id="scroll" type="checkbox" checked></label>
+  <label class="row">Show title<input id="showTitle" type="checkbox" checked></label>
+  <label>DJ name / title<input id="name" maxlength="32" type="text" placeholder="Year of the Goat"></label>
+  <label>QR destination<input id="url" type="url" maxlength="260" placeholder="https://instagram.com/…"></label>
+  <div class="row"><button class="action" id="output">Stage window ↗</button></div>
+  <p>R Visual sources · G All scenes · ← → Switch · 1–9, 0, Shift+1–5 Scenes · A Auto VJ · F Fullscreen · H Hide controls · Esc Show controls · Space Pause</p>
+</aside>
+<aside id="sources" hidden><h2>Visual sources · 素材索引</h2><div id="sourceList"></div></aside>
+<div id="notice" role="status" hidden></div>
+<script src="app.js"></script>
+</body></html>

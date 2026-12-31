@@ -406,7 +406,7 @@ function deepLink(){
  closeWall();
  const solo=/^pattern-(\d{1,2})$/.exec(key),own=solo&&+solo[1]>=1&&+solo[1]<=patterns.length;
  const pick=/^(artist|lunar)-(1[0-5]|[1-9])$/.exec(key);
- if(!pick&&!own&&!['goat','ink','auto','show','logo','club'].includes(key))return;
+ if(!pick&&!own&&!['goat','ram','ink','auto','show','logo','club'].includes(key))return;
  const show=key==='show';
  close();
  // #show opens straight into the output view with no controls on screen.
@@ -416,7 +416,7 @@ function deepLink(){
  if(deck.value!==bank){deck.value=bank;deck.onchange()}
  if(auto!==(key==='auto'||show))$('auto').click();
  $('fusion').checked=!pick;$('fusion').onchange();
- $('subject').value=own?'fluid':({ink:'scroll',goat:'goat',logo:'logo',club:'club'})[key]||'auto';
+ $('subject').value=own?'fluid':({ink:'scroll',goat:'goat',ram:'ram',logo:'logo',club:'club'})[key]||'auto';
  if(own){$('world').value='locked';change(first+Number(solo[1])-1)}
  if(key==='goat')$('form').value='ritual';
  if(pick)change(Number(pick[2])-1);

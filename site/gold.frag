@@ -145,59 +145,84 @@ vec3 handscroll(vec2 p,vec2 uv,vec2 aspect,float flow,float eddy,float k){
  float wetEdge=1.-smoothstep(0.,.075,abs(k*1.7-.35-spread));
  return art*(1.-.62*wetEdge);
 }
-// The frame before a cut is held still and leaves in one of eleven ways,
-// uncovering the new look, which is already running underneath.
+// The frame before a cut is held and thrown out in one of twelve ways while
+// the new look already runs underneath. It never just slides: it is burnt,
+// torn, smeared, shattered or blown through, with its colours pulled apart.
+vec3 was(vec2 q,float split){
+ q=clamp(q,0.,1.);
+ return vec3(texture(frozen,clamp(q+vec2(split,0.),0.,1.)).r,texture(frozen,q).g,texture(frozen,clamp(q-vec2(split,0.),0.,1.)).b);
+}
 vec3 leave(vec3 fresh,vec2 uv){
- float k=wipe.x,s=wipe.y,seed=wipe.z,e=k*k*(3.-2.*k);
- vec2 q=uv,asp=screen/min(screen.x,screen.y);
- float keep=0.,rim=0.;vec3 tint=honey;
+ float k=wipe.x,s=wipe.y,seed=wipe.z,e=k*k*(3.-2.*k),arc=sin(3.1416*k),tk=floor(T*24.);
+ vec2 asp=screen/min(screen.x,screen.y),c=(uv-.5)*asp,q=uv,blur=vec2(0.);
  bool flip=seed>.5,turn=fract(seed*2.)>.5;
- if(s<1.5){
-   // Wipe from one of the four sides behind a gold edge.
-   float along=turn?uv.y:uv.x;if(flip)along=1.-along;
-   float d=along-e*1.1+.04;keep=step(0.,d);rim=glint(d,.006);
- }else if(s<2.5){
-   // Blinds: nine bands slide out, alternate ones the other way.
-   float odd=mod(floor(uv.y*9.),2.)*2.-1.;
-   q.x=uv.x+odd*e*1.04;keep=step(0.,q.x)*step(q.x,1.);
+ // Flash: the new look arrives overexposed and settles.
+ if(s<1.5)return fresh*(1.+1.5*pow(1.-k,3.))+pale*.45*pow(1.-k,4.);
+ float keep=0.,rim=0.,split=.004*arc,gain=1.,dark=0.;vec3 tint=honey;
+ if(s<2.5){
+   // Punch: the old frame is blown through the viewer in streaks of light.
+   q=.5+(uv-.5)/(1.+4.5*e*e);blur=(uv-.5)*.07*e;keep=pow(1.-e,1.3);gain=1.+1.6*e;split=.012*e;
  }else if(s<3.5){
-   // The old frame rushes at the viewer and thins out.
-   q=.5+(uv-.5)/(1.+3.2*e);keep=1.-e;
+   // Glitch: rows jump sideways with their colours apart and drop out in bursts.
+   float row=floor(uv.y*(7.+17.*hash(vec2(tk,seed)))),h=hash(vec2(row,tk+seed*7.));
+   q.x=uv.x+(h-.5)*.6*e*step(.3,h);split=.03*arc*h;
+   vec2 cell=floor(uv*vec2(9.,5.));
+   keep=step(e*1.14,.55*hash(vec2(row*1.3,floor(T*12.)+seed))+.45*hash(cell+floor(T*12.)+seed*3.));
+   gain=1.+.5*step(.8,h);
  }else if(s<4.5){
-   // Iris opening from the centre.
-   float d=length((uv-.5)*asp)-e*1.25;keep=step(0.,d);rim=glint(d,.007);tint=pale;
+   // Smear: a ragged front crosses the frame and drags every column into a streak.
+   float y=flip?1.-uv.y:uv.y,front=e*1.5-.42*hash(vec2(floor(uv.x*120.),seed*31.));
+   if(y>front)keep=1.;
+   else{q.y=flip?1.-front:front;keep=exp(-(front-y)*4.5)*(1.-e*e);gain=1.5;}
+   rim=.6*glint(y-front,.004);tint=pale;
  }else if(s<5.5){
-   // Slices tear sideways and drop out one by one.
-   float n=floor(uv.y*22.),h=hash(vec2(n,seed*91.));
-   q.x=uv.x+(h-.5)*e*.5;keep=step(e*1.12,h)*step(0.,q.x)*step(q.x,1.);
+   // Burn: the frame catches along its dark parts and goes up from there.
+   float L=lum(texture(frozen,uv).rgb),grain=fBm(c*3.2+seed*9.);
+   float d=.5*L+.5*grain-e*1.22+.12;keep=step(0.,d);
+   q=uv+(grain-.5)*.05*e;rim=glint(d,.03);gain=1.+2.2*glint(d,.09);
+   tint=mix(vec3(.92,.075,.035),pale,glint(d,.01));
  }else if(s<6.5){
-   // Diagonal wipe behind a red edge.
-   float along=(uv.x+(flip?uv.y:1.-uv.y))*.5;
-   float d=along-e*1.1+.04;keep=step(0.,d);rim=glint(d,.006);tint=vec3(.92,.075,.035);
- }else if(s<7.5){
-   // Blocks switch over in a scatter that sweeps across.
-   vec2 cell=floor(uv*vec2(16.,9.));
-   keep=step(e*1.08,.72*hash(cell+seed*37.)+.28*(flip?uv.x:1.-uv.x));
- }else if(s<8.5){
-   // Doors: the frame splits at the centre and parts.
-   float side=sign(uv.x-.5);q.x=uv.x-side*e*.54;
-   keep=step(0.,(q.x-.5)*side);rim=glint((q.x-.5)*side,.004);tint=pale;
- }else if(s<9.5){
-   // Push: the whole frame slides off to one side.
-   float way=flip?1.:-1.;
-   if(turn)q.y=uv.y+way*e*1.04;else q.x=uv.x+way*e*1.04;
+   // Whip: a pan too fast to follow.
+   float way=flip?1.:-1.,v=e*e*1.25;
+   if(turn){q.y=uv.y+way*v;blur=vec2(0.,.045*arc);}else{q.x=uv.x+way*v;blur=vec2(.045*arc,0.);}
    keep=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
+ }else if(s<7.5){
+   // Shatter: the frame breaks into tiles that spin, shrink and go out one after another.
+   vec2 grid=vec2(8.,4.5),cell=floor(uv*grid),l=fract(uv*grid)-.5;
+   float h=hash(cell+seed*37.),t=clamp(e*1.7-.7*h,0.,.999),a=t*5.*(h-.5),sc=1.-t;
+   l=mat2(cos(a),-sin(a),sin(a),cos(a))*l/sc;
+   float box=max(abs(l.x),abs(l.y));
+   keep=step(box,.5);q=(cell+.5+l)/grid;rim=glint(box-.5,.04)*step(.02,t)*step(box,.5);tint=pale;gain=1.+t;
+ }else if(s<8.5){
+   // Tear: the frame rips along a ragged diagonal and the halves pull apart.
+   vec2 n=normalize(vec2(flip?.42:-.42,1.));
+   float jag=.07*(noise(vec2(dot(c,vec2(n.y,-n.x))*11.,seed*5.))-.5);
+   float side=sign(dot(c,n)+jag);
+   q=uv-side*n*e*e*.8/asp;
+   float after=(dot((q-.5)*asp,n)+jag)*side;
+   keep=step(0.,after);rim=glint(after,.005);tint=pale;
+ }else if(s<9.5){
+   // Roll: the picture loses its hold, rolls and tears along scan lines.
+   q.y=fract(uv.y+e*e*3.);q.x=uv.x+.08*e*(hash(vec2(floor(uv.y*46.),tk))-.5);
+   split=.02*arc;keep=1.-smoothstep(.5,1.,k);gain=.82+.3*sin(uv.y*screen.y*1.6);
  }else if(s<10.5){
-   // Erosion: the dark parts burn away first and the lights go last.
-   float L=lum(texture(frozen,uv).rgb),grain=noise(uv*asp*7.+seed*9.);
-   float d=.62*L+.38*grain-e*1.15+.08;keep=step(0.,d);rim=glint(d,.03)*.6;
+   // Ink: the new look soaks through from many places behind a black edge.
+   float field=.6*fBm(c*2.2+seed*13.)+.4*fBm(c*7.+seed*3.);
+   float d=field-e*1.3+.16;keep=step(0.,d);dark=glint(d,.035);
+ }else if(s<11.5){
+   // Shock: a ring bursts from one point and bends the old frame ahead of it.
+   vec2 o=vec2(seed-.5,fract(seed*7.)-.5)*vec2(.9,.5),v=c-o;
+   float d=length(v)-e*2.3;keep=step(0.,d);
+   q=uv+normalize(v+1e-4)*.1*glint(d,.1)/asp;rim=glint(d,.012);tint=pale;gain=1.+1.2*glint(d,.12);
  }else{
-   // Shutters: twelve columns fall, each after its own delay.
-   float n=floor(uv.x*12.),t=clamp((e-.5*hash(vec2(n,seed*53.)))*2.,0.,1.);
-   q.y=uv.y+t*t*1.06;keep=step(q.y,1.);
+   // Strips: columns are thrown up and down, each a moment after its neighbour.
+   float n=floor(uv.x*14.),h=hash(vec2(n,seed*53.)),way=mod(n,2.)*2.-1.,t=clamp(e*1.5-.5*h,0.,1.);
+   q.y=uv.y+way*t*t*1.1;blur=vec2(0.,.07*t*(1.-t));
+   keep=step(0.,q.y)*step(q.y,1.);
  }
- vec3 old=texture(frozen,clamp(q,0.,1.)).rgb;
- return mix(fresh,old,keep)+tint*rim*sin(3.1416*k);
+ vec3 old=vec3(0.);
+ for(int i=0;i<5;i++)old+=was(q+blur*(float(i)-2.),split);
+ return mix(fresh,old*.2*gain,keep)*(1.-.94*dark)+tint*rim*arc;
 }
 void main(){
  // Drum hits move the camera. A kick pushes the whole frame at the viewer,
@@ -263,7 +288,15 @@ void main(){
  color=mix(thread,color,open);
  // A pattern look replaces the fluids. The figures still stand in front of it.
  if(veil>.001){
-   vec3 pat=texture(backdrop,uv).rgb;
+   // Seen through a lens: colours part toward the corners, more on a kick.
+   vec2 fringe=(uv-.5)*(.006+.012*punch+.02*landing);
+   vec3 pat=vec3(texture(backdrop,uv+fringe).r,texture(backdrop,uv).g,texture(backdrop,uv-fringe).b);
+   // Bloom at three sizes, and a streak sideways from the brightest lines.
+   vec3 glow=.34*textureLod(backdrop,uv,2.5).rgb+.4*textureLod(backdrop,uv,4.5).rgb+.36*textureLod(backdrop,uv,6.5).rgb;
+   vec3 streak=textureLod(backdrop,uv+vec2(.035,0.),4.).rgb+textureLod(backdrop,uv-vec2(.035,0.),4.).rgb+textureLod(backdrop,uv+vec2(.09,0.),5.).rgb+textureLod(backdrop,uv-vec2(.09,0.),5.).rgb;
+   // A picture that is already full gets less of it, so the blacks stay black.
+   float full=lum(textureLod(backdrop,uv,6.5).rgb);
+   pat+=(max(glow-.05,0.)*(.3+.4*punch)+streak*streak*vec3(1.,.5,.3)*.1)/(1.+5.*full);
    // A red ghost of the pattern slips sideways on every kick.
    pat+=vec3(.92,.075,.035)*lum(texture(backdrop,uv+vec2(.014*punch,0.)).rgb)*.5*punch;
    color=mix(color,pat,veil);

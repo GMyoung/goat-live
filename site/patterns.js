@@ -72,7 +72,9 @@ export class Backdrop{
    const sized=this.w===w&&this.h===h;
    if(!sized){
      for(const old of this.tex)g.deleteTexture(old);
-     this.tex=[surface(g,w,h),surface(g,w,h)];this.w=w;this.h=h
+     this.tex=[surface(g,w,h),surface(g,w,h)];this.w=w;this.h=h;
+     // Both keep a full chain of smaller copies, which the composite reads as bloom.
+     for(const t of this.tex){g.bindTexture(g.TEXTURE_2D,t);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)}
    }
    const keep=sized&&this.current===i;this.current=i;
    this.side^=1;
@@ -85,7 +87,7 @@ export class Backdrop{
    paint(g,look,i,0,0,w,h,values,[w,h],keep);
    g.bindVertexArray(null);g.bindFramebuffer(g.FRAMEBUFFER,null);
    g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,null);
-   g.activeTexture(g.TEXTURE0);
+   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,to);g.generateMipmap(g.TEXTURE_2D);
    return to
  }
 }

@@ -60,8 +60,8 @@ export class GoldMixer{
    const g=this.g,shared=m.shared||{};
    const q=shared.cue??=this.clock.update(f,m);
    // In the locked world the goat and the idents take turns left, centre and right.
-   const stands=['goat','logo','club'].includes(q.kind)&&m.world;
-   q.shift=stands?[0,-.24,.24,0,.24,-.24][(m.cue.phrase??m.cue.look??0)%6]:0;
+   const stands=['goat','ram','logo','club'].includes(q.kind)&&m.world;
+   q.shift=stands?[0,-.24,.24,0,.24,-.24][(m.cue.look??0)%6]:0;
    // A new look starts an exit for the frame that was on screen until now.
    const look=m.cue.look??m.scene,leaving=this.exit;
    if(this.look!==undefined&&look!==this.look&&!m.refresh&&this.held){
@@ -70,7 +70,7 @@ export class GoldMixer{
    }else if(leaving.k<1)leaving.k=m.refresh?1:Math.min(1,leaving.k+m.dt*(m.bpm||128)/60/leaving.beats);
    this.look=look;
    g.disable(g.BLEND);this.normals(w,h,q,m,f,a);
-   this.backdrop.warm();
+   this.backdrop.warm();this.cast.warm();
    // The live spectrum feeds the pattern layers and the crown around an ident.
    if(m.spectrum){g.activeTexture(g.TEXTURE0);hear(g,this.audio,m.spectrum)}
    const force=m.force??1;

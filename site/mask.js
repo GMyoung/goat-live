@@ -1,4 +1,5 @@
 import {feral} from './feral.js';
+import {ram} from './ram.mjs';
 import {PI,TAU,sin,cos,abs,fract,rnd,hypot,dot,ring,aura,stroke,line,curve,sparks} from './ink.js';
 
 // Each fiber owns a cubic path. Particles advance by arc length instead of flickering at sampled pixels.
@@ -134,6 +135,7 @@ export function mask(c,m){
 export function cloud(form='ritual'){
  if(form==='ritual'&&ritualPoints())return original;
  if(form==='wild')return feral();
+ if(form==='ram')return ram();
  const values=[];
  for(const side of [-1,1]){
    const fiber=(part,path,size,count,energy)=>{

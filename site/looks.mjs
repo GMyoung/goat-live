@@ -15,10 +15,10 @@ const fluidFit={bass:[1,0,12],air:[12,0,1],break:[12,0,1],drop:[12,1,0],groove:[
 // the centre itself, so it can open any pattern. One fluid joins after every
 // third pattern.
 export function roster(mode,look){
- // The number is that of the four-bar phrase, which is what a hero holds.
+ // The number is that of the look, which is what a hero holds.
  const hero=heroes[look%heroes.length],fluids=fluidFit[mode]||fluidFit.groove;
  if(hero==='dragon')return fluids;
- const all=patterns.map((_,i)=>i),open=all.filter(i=>hero!=='goat'||patterns[i].goat);
+ const all=patterns.map((_,i)=>i),open=all.filter(i=>!['goat','ram'].includes(hero)||patterns[i].goat);
  const fits=i=>patterns[i].modes.includes(mode);
  const fit=open.filter(fits),turn=fit.length?look*5%fit.length:0;
  const order=[...fit.slice(turn),...fit.slice(0,turn),...open.filter(i=>!fits(i)),...all.filter(i=>!open.includes(i))].map(i=>i+first);

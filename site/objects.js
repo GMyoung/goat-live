@@ -13,12 +13,7 @@ export class Cast{
    this.g=g;
    this.particles=compile(g,vertex,fragment);
    this.p=locations(g,this.particles,'size offset ink flame t bass air burst speed point kick gain bend');
-   this.cloud=g.createVertexArray();this.points=g.createBuffer();
-   g.bindVertexArray(this.cloud);g.bindBuffer(g.ARRAY_BUFFER,this.points);
-   for(const [name,size,pos] of [['pos',3,0],['tangent',2,3],['seed',3,5]]){
-     const id=g.getAttribLocation(this.particles,name);
-     g.enableVertexAttribArray(id);g.vertexAttribPointer(id,size,g.FLOAT,false,32,pos*4)
-   }
+   this.clouds={};this.frames=0;
    this.mesh=compile(g,modelV,modelF);this.m=locations(g,this.mesh,'scale time beat env');
    this.figure=g.createVertexArray();g.bindVertexArray(this.figure);
    this.vbo=g.createBuffer();this.ibo=g.createBuffer();
@@ -44,13 +39,26 @@ export class Cast{
    g.uniform1f(u.time,q.time);g.uniform1f(u.beat,q.low);
    g.enable(g.DEPTH_TEST);g.drawElements(g.TRIANGLES,this.count,g.UNSIGNED_INT,0);g.disable(g.DEPTH_TEST)
  }
- goat(w,h,q,m,f){
-   const g=this.g,u=this.p,form=m.form||'ritual',wild=form==='wild',ritual=form==='ritual';
-   g.useProgram(this.particles);g.bindVertexArray(this.cloud);
-   if(this.form!==form){
-     const points=cloud(form);this.form=form;this.n=points.length/8;
-     g.bindBuffer(g.ARRAY_BUFFER,this.points);g.bufferData(g.ARRAY_BUFFER,points,g.STATIC_DRAW)
+ // Each head keeps its own buffer, so a cut between them uploads nothing.
+ head(form){
+   const g=this.g;
+   if(!this.clouds[form]){
+     const points=cloud(form),vao=g.createVertexArray();
+     g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,points,g.STATIC_DRAW);
+     for(const [name,size,pos] of [['pos',3,0],['tangent',2,3],['seed',3,5]]){
+       const id=g.getAttribLocation(this.particles,name);
+       g.enableVertexAttribArray(id);g.vertexAttribPointer(id,size,g.FLOAT,false,32,pos*4)
+     }
+     this.clouds[form]={vao,n:points.length/8}
    }
+   return this.clouds[form]
+ }
+ // Draw the ram ahead of its first look, so that cut does not wait for it.
+ warm(){if(++this.frames===120){this.head('ram');this.g.bindVertexArray(null)}}
+ goat(w,h,q,m,f){
+   const g=this.g,u=this.p,form=q.form||m.form||'ritual',wild=form==='wild',chinese=form==='ram',ritual=form==='ritual'||chinese;
+   g.useProgram(this.particles);
+   const set=this.head(form);g.bindVertexArray(set.vao);this.n=set.n;
    // Each kick throws the head toward the viewer. A snare jolts it sideways and a cut lands oversized.
    const force=m.force??1,punch=(f.punch||0)*force,jolt=(f.snap||0)*force,landing=(m.impact||0)*force;
    const size=(ritual?Math.min(w*.551,h*.865):wild?Math.min(w*.57,h*.879):Math.min(w*.81,h*.94))*(1+.018*q.breath+.07*punch+.09*landing);
@@ -62,6 +70,8 @@ export class Cast{
      // Preserve the third artwork and shader. Advance the particle clock
      // continuously to avoid jumping to a different phase on each beat.
      g.uniform3f(u.ink,1,.014,.002);g.uniform3f(u.flame,1,.38,.032);
+     // The ram is drawn in cinnabar and gold leaf.
+     if(chinese){g.uniform3f(u.ink,1,.05,.004);g.uniform3f(u.flame,1,.62,.15)}
      values.t=q.travel;
      values.speed=1.17;
      values.kick=Math.max(f.kick*.72,punch);values.bass=q.low*.77;
@@ -69,7 +79,9 @@ export class Cast{
      values.gain=1.07*Math.min(1,(size/445)**1.5)*(1+.24*punch+.3*landing);
      values.bend=.025+.12*values.bass;
      values.burst=.085*q.hit+.46*(1-q.goat)**2+.06*punch+.1*landing;
-     values.air=q.air+.5*(f.tick||0)
+     values.air=q.air+.5*(f.tick||0);
+     // The ram is line work: far more particles share each pixel, so each one is finer and dimmer.
+     if(chinese){values.gain*=.62;values.point*=.8;values.burst*=.8}
    }
    if(wild){
      values.speed=.76;

@@ -113,7 +113,7 @@ export class Conductor {
      const turn=hit||this.phraseAge>=PHRASE-.5;
      if(turn){this.phrase++;this.phraseAge=0}
      // It is either a list, or a function that ranks the candidates for the next look.
-     const pool=typeof roster==='function'?roster(mode,this.phrase):
+     const pool=typeof roster==='function'?roster(mode,this.looks+1):
        (artist?artistOrder:choose)[mode].concat(choose.groove).filter(id=>!roster||roster.includes(id));
      if(pool.every(id=>this.played.has(id)))for(const id of new Set(pool))this.played.delete(id);
      const memory=this.recent.slice(0,Math.max(1,Math.min(4,new Set(pool).size-1)));

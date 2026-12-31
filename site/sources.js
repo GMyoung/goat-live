@@ -23,6 +23,7 @@ export function catalog(container){
  item('Harvey · 标志','随构建嵌入的像素，约百分之五的画面以它开场。','#logo','#logo');
  item('陈容 · 九龙图卷','1244 年，波士顿美术馆。取持珠龙局部的墨色数据，制作分区浮雕和实时动作。','https://commons.wikimedia.org/wiki/File:Chen_Rong_-_Nine_Dragons.jpg','#ink');
  item('Original goat · Baphomet V3','本项目存档原图 ritual.png · 190,000 个采样点。保留 V3 粒子程序，加入随密度流动的背景。','#goat','#goat');
+ item('Chinese ram · 吉羊','本项目原创，全部由曲线生成 150,000 个粒子：盘角、金瞳、祥云、长须和火珠。不使用图片。','#ram','#ram');
  heading('02   正在使用 · 引擎与程序');
  item('Butterchurn · 2.6.7','Jordan Berg · WebGL 反馈和 MilkDrop 方程。现场版限制整体旋转。','https://github.com/jberg/butterchurn');
  item('Butterchurn Presets · 2.4.7','下列 15 幕的原始预设。中文索引里的短名供现场选场。','https://github.com/jberg/butterchurn-presets');

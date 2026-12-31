@@ -5,25 +5,28 @@ const partners=[12,0,12,1,0,12,1,0,12,0,1,0,1,0,12];
 // show. Each new look takes the next hero state, so the goat, a passage of
 // pure fluid and the ink dragon follow one another and never share a look.
 export const world=[0,1,12];
-// Twenty four-bar phrases make one round. The Jade Dragon Social Club wordmark
-// holds eight of them. The Harvey logo opens one and leaves within a second.
-// The goat leads four, the ink dragon two, and five stay pure. The picture
-// behind a hero cuts every bar, and on every beat after a drop.
+// Twenty looks make one round, and no two neighbours share a hero, so every
+// cut changes the subject as well as the picture. The Jade Dragon Social Club
+// wordmark takes eight looks. The Harvey logo opens one and leaves within a
+// second. The western goat, the Chinese ram and the ink dragon lead two each,
+// and five stay pure.
 export const LOGO_SECONDS=.8;
-// Ways for the outgoing frame to leave. 0 is a plain hard cut.
-export const exits=['cut','wipe','blinds','zoom','iris','slices','diagonal','blocks','doors','push','erode','shutters'];
-const order=[5,1,0,10,8,3,0,7,2,9,0,4,11,6,0,10,5,3];
+// Ways for the outgoing frame to leave. 0 is a plain hard cut. In all the
+// others the old frame is torn, burnt, thrown or smeared while it goes.
+export const exits=['cut','flash','punch','glitch','smear','burn','whip','shatter','tear','roll','ink','shock','strips'];
+const order=[3,2,0,11,6,5,0,7,4,10,0,12,8,9,0,2,11,3,0,6];
 // The exit for the look with this number, and how long it takes in beats.
 // The first kick of a drop is a bare cut. While the drop cuts on every beat
 // only the quickest exits are used, so each one is over before the next kick.
 export function exit(look,mode,hit){
  if(hit)return {style:0,beats:0};
- if(mode==='drop'){const style=[0,5,0,3,0,9,0,8][look%8];return {style,beats:style?.3:0}}
+ if(mode==='drop'){const style=[0,3,0,2,0,6,1,3][look%8];return {style,beats:style?.3:0}}
  const style=order[look%order.length];
  return {style,beats:style?(mode==='break'?.9:.5):0}
 }
-export const heroes=['goat','club','fluid','club','dragon','club','goat','club','fluid','logo',
- 'goat','club','fluid','club','dragon','club','goat','club','fluid','fluid'];
+export const heroes=['goat','club','fluid','club','dragon','club','ram','club','fluid','logo',
+ 'goat','club','dragon','club','ram','fluid','club','fluid','club','fluid'];
+export const heads=['goat','ram'];
 const features=['alloy','flame','spill','dragon','spill','alloy','flame','goat','alloy','dragon','spill','flame','spill','goat','dragon'];
 export function partner(id,mode){
  if(id===11)return 0;
@@ -85,8 +88,8 @@ export class Arrangement{
    const phrase=this.beats%32;
    if(scene!==this.look){this.look=scene;this.looks=this.looks===undefined?0:this.looks+1}
    // The conductor numbers the looks. Without one, count scene changes here.
-   const serial=cue.phrase??cue.look??this.looks;
-   if(serial!==this.serial){this.serial=serial;this.lookAge=0;this.lookTime=0;this.quick=true}
+   const serial=cue.look??this.looks,cutting=serial!==this.serial;
+   if(cutting){this.serial=serial;this.lookAge=0;this.lookTime=0;this.quick=true;this.struck=!!cue.hit}
    else{this.lookAge+=step;this.lookTime+=dt}
    if(cue.hit)this.quick=true;
    const lead=m.world?heroes[serial%heroes.length]:null;
@@ -97,15 +100,22 @@ export class Arrangement{
      wanted=this.lookTime<LOGO_SECONDS?lead:'fluid';
      if(wanted==='fluid'&&this.kind==='logo')this.quick=true
    }
-   else if(lead==='club')wanted=this.lookAge<16?lead:'fluid';
-   // Locked world: one hero state per look. A drop inside a fluid look still shows a figure.
-   else if(lead)wanted=lead==='fluid'&&phase<7?(this.count%2?'dragon':'goat'):lead;
+   // Locked world: one hero state per look. A drop that lands on a pure look
+   // brings a head, and not the one of the look before or after it.
+   else if(lead==='fluid'&&this.struck){
+     if(cutting)this.guest=heads.find(k=>k!==this.kind&&k!==heroes[(serial+1)%heroes.length])||'fluid';
+     wanted=this.guest
+   }
+   else if(lead)wanted=lead;
    else if(phase<7)wanted=this.count%2?'dragon':'goat';
    else if(phrase<8&&(this.beats>=32||scene===0&&this.count===0))wanted='goat';
    else if(style==='dragon'||style==='goat')wanted=style;
    if(wanted==='dragon')wanted=mode==='auto'&&m.model?'statue':'scroll';
    if(wanted==='statue'&&!m.model)wanted='scroll';
-   if(this.kind===undefined||m.refresh){
+   if(cutting&&m.world&&mode==='auto'&&this.kind!==undefined&&!m.refresh){
+     // A cut in the locked world swaps the subject on the same frame.
+     this.kind=wanted;this.level=wanted==='fluid'?0:1;this.gap=0;this.quick=false
+   }else if(this.kind===undefined||m.refresh){
      this.kind=wanted;this.level=wanted==='fluid'||cue.hit?0:1;this.gap=0
    }else if(this.kind!==wanted&&this.kind!=='fluid'){
      // A new look or a drop is a hard cut: the figure leaves and the next one
@@ -120,7 +130,7 @@ export class Arrangement{
    }
    const opacity=ease(this.level);
    return {...state,kind:this.kind,badge:['logo','club'].includes(this.kind)?opacity:0,inkTime:this.inkTime,drop:phase<2?this.count:0,dragon:['scroll','statue'].includes(this.kind)?opacity:0,
-     goat:this.kind==='goat'?opacity:0,time:this.time,travel:this.travel,hit,low:this.low,air:this.air,pre:this.pre,
+     goat:heads.includes(this.kind)?opacity:0,form:this.kind==='ram'?'ram':undefined,time:this.time,travel:this.travel,hit,low:this.low,air:this.air,pre:this.pre,
      wave:Math.min(2,phase*.52),breath:Math.sin(this.time*.86)}
  }
 }

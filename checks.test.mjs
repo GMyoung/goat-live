@@ -79,21 +79,26 @@ test('a look holds for a bar, half a bar over highs, and a drop cuts on every be
  }
  assert.ok(Math.abs(cutAt-3.9)<.04);
 });
-test('exits cover eleven styles, a drop starts on a bare cut and stays quick, and the logo is a flash',()=>{
- assert.equal(exits.length,12);assert.ok(LOGO_SECONDS<1);
+test('exits cover twelve styles, a drop starts on a bare cut and stays quick, and the logo is a flash',()=>{
+ assert.equal(exits.length,13);assert.ok(LOGO_SECONDS<1);
  assert.deepEqual(exit(7,'bass',true),{style:0,beats:0});
  const used=new Set();let last=-1;
- for(let look=0;look<36;look++){
+ for(let look=0;look<40;look++){
    const way=exit(look,'groove',false);used.add(way.style);
    assert.ok(way.style>=0&&way.style<exits.length);assert.ok(way.beats<=.5);
    // No style twice in a row, and a plain cut never takes time.
-   assert.ok(way.style!==last||look%18===0);last=way.style;
+   assert.notEqual(way.style,last);last=way.style;
    if(!way.style)assert.equal(way.beats,0);
    // On every beat of a drop the exit is over well before the next kick.
-   assert.ok(exit(look,'drop',false).beats<=.3)
+   const quick=exit(look,'drop',false);used.add(quick.style);
+   assert.ok(quick.beats<=.3)
  }
- assert.equal(used.size,12);
+ assert.equal(used.size,13);
  assert.ok(exit(1,'break',false).beats>exit(1,'groove',false).beats);
+ // Every style has its branch in the composite, and the old sliding wipes are gone.
+ const frag=fs.readFileSync('site/gold.frag','utf8');
+ for(const name of exits.slice(1))assert.match(frag,new RegExp('// '+name[0].toUpperCase()+name.slice(1)+':'),name);
+ assert.doesNotMatch(frag,/Blinds|Doors|Shutters/);
 });
 test('energy ladder strips a break, blacks out before the return and opens fully on the drop',()=>{
  const run=(fn,opt={})=>{
@@ -268,7 +273,8 @@ test('artist routing separates bass and treble and uses every artist before repe
    assert.equal(new Set([0,...r.changes.slice(0,14)]).size,15)
  }
 })
-import {partner,Pairing,Arrangement,world,heroes,exit,exits,LOGO_SECONDS} from './site/arrange.mjs';
+import {partner,Pairing,Arrangement,world,heroes,heads,exit,exits,LOGO_SECONDS} from './site/arrange.mjs';
+import {ram,strokes} from './site/ram.mjs';
 test('the locked world rotates only its three fluids and never repeats one before the others',()=>{
  assert.deepEqual(world,[0,1,12]);
  const demo=new Demo();demo.bpm=120;
@@ -284,47 +290,60 @@ test('the locked world rotates only its three fluids and never repeats one befor
  for(let i=0;i<=80*30&&first===undefined;i++)first=c.step({dt:1/60,bpm:120,beat:i/30,signal:low,auto:true,scene,bars:0,threshold:52,artist:true,roster:world}).change;
  assert.ok(world.includes(first));
 });
-test('each phrase holds one hero state, the idents keep their share and the logo leaves within a second',()=>{
+test('every cut changes the subject, the idents keep their share and the logo leaves within a second',()=>{
  assert.equal(heroes.length,20);
  const share=name=>heroes.filter(h=>h===name).length/heroes.length;
  assert.equal(share('club'),.4);assert.equal(share('logo'),.05);
+ assert.equal(share('goat'),.1);assert.equal(share('ram'),.1);assert.equal(share('dragon'),.1);
  assert.equal(heroes[0],'goat');
+ // No look has the hero of the one before it: a goat never cuts to a goat.
+ heroes.forEach((h,i)=>assert.notEqual(h,heroes[(i+1)%20]));
  // An ident never follows another one directly.
  heroes.forEach((h,i)=>assert.ok(!(['club','logo'].includes(h)&&['club','logo'].includes(heroes[(i+1)%20]))));
  for(const fps of [15,60]){
    const a=new Arrangement();let hit=false;
-   const frame=scene=>{
-     const q=a.update({high:.1,kick:.6,bass:.6},{cue:{hit},dt:1/fps,bpm:120,scene,speed:1,subject:'auto',world:true,counterpoint:1});
+   const frame=look=>{
+     const q=a.update({high:.1,kick:.6,bass:.6},{cue:{hit,look},dt:1/fps,bpm:120,scene:[0,1,12][look%3],speed:1,subject:'auto',world:true,counterpoint:1});
      hit=false;assert.equal(q.goat*q.dragon,0);assert.equal(q.badge*(q.goat+q.dragon),0);return q
    };
    for(let look=0;look<22;look++){
-     const lead=heroes[look%20],scene=[0,1,12][look%3];
+     const lead=heroes[look%20];
      let flash=0;
-     for(let i=0;i<40*fps/2;i++){
-       const q=frame(scene),beat=i*2/fps,seconds=i/fps;
+     // A look of four beats. The subject is swapped on the frame of the cut.
+     for(let i=0;i<2*fps;i++){
+       const q=frame(look),seconds=i/fps;
+       if(lead==='goat'){assert.equal(q.kind,'goat');assert.ok(q.goat>.99);assert.equal(q.form,undefined)}
+       if(lead==='ram'){assert.equal(q.kind,'ram');assert.ok(q.goat>.99);assert.equal(q.form,'ram')}
+       if(lead==='dragon')assert.ok(q.dragon>.99);
+       if(lead==='fluid')assert.equal(q.goat+q.dragon+q.badge,0);
+       if(lead==='club'){assert.equal(q.kind,lead);assert.ok(q.badge>.99)}
        if(lead==='logo'){
          flash+=q.badge>0?1/fps:0;
-         if(seconds>.3&&seconds<.7){assert.equal(q.kind,'logo');assert.ok(q.badge>.9)}
+         if(seconds<.7){assert.equal(q.kind,'logo');assert.ok(q.badge>.9)}
          if(seconds>1)assert.equal(q.goat+q.dragon+q.badge,0,'the logo is gone within a second');
-         if(i===40*fps/2-1)assert.ok(flash>.5&&flash<=1,'on screen for '+flash+' s')
-       }
-       if(beat<3)continue;
-       if(lead==='goat')assert.ok(q.goat>.5,'the goat stays for the whole look');
-       if(lead==='dragon')assert.ok(q.dragon>.5);
-       if(lead==='fluid')assert.equal(q.goat+q.dragon+q.badge,0);
-       if(lead==='club'){
-         if(beat<15){assert.equal(q.kind,lead);assert.ok(q.badge>.9)}
-         if(beat>18)assert.equal(q.goat+q.dragon+q.badge,0,'the ident leaves after four bars')
+         if(i===2*fps-1)assert.ok(flash>.5&&flash<=1,'on screen for '+flash+' s')
        }
      }
    }
-   // A drop inside a pure look shows a figure for about seven beats, then clears.
-   frame(1);
-   hit=true;let seen=0,last;
-   for(let i=0;i<24*fps/2;i++){last=frame(1);if(i*2/fps<6&&last.goat+last.dragon>.5)seen++}
-   assert.equal(heroes[22%20],'fluid');assert.ok(seen>fps);assert.equal(last.goat+last.dragon,0);
+   // A drop that lands on a pure look brings a head, which leaves at the next cut.
+   assert.equal(heroes[22%20],'fluid');
+   hit=true;
+   for(let i=0;i<fps;i++){const q=frame(22);assert.ok(heads.includes(q.kind));assert.ok(q.goat>.99)}
+   assert.equal(frame(23).kind,'club');
    assert.ok(a.state.ember>.9);
  }
+ // The ram is built from curves alone: the same drawing every time, mirrored, with no pentagram.
+ const cloud=ram(),again=ram(20000);
+ assert.equal(cloud.length,150000*8);assert.equal(again.length,20000*8);
+ let left=0,finite=true,far=0;
+ for(let i=0;i<cloud.length;i+=8){
+   if(cloud[i]<0)left++;
+   for(let k=0;k<8;k++)finite&&=Number.isFinite(cloud[i+k]);
+   far=Math.max(far,Math.abs(cloud[i]),Math.abs(cloud[i+1]));
+   assert.ok(Math.abs(Math.hypot(cloud[i+3],cloud[i+4])-1)<.01)
+ }
+ assert.ok(finite);assert.ok(Math.abs(left/150000-.5)<.01);assert.ok(far<.6);
+ assert.ok(strokes().length>300);
  // The open bank keeps the earlier schedule: scene 4 prefers the dragon,
  // and the goat still takes the first two bars of every eight.
  const open=new Arrangement();let q;
@@ -542,7 +561,7 @@ test('the automatic show runs through every pattern before one returns, each und
      assert.equal(list.length,43);
      // Under the goat the patterns that keep the centre calm come before all others.
      const calm=list.filter(id=>id>=first).map(id=>!!patterns[id-first].goat);
-     if(hero==='goat')assert.ok(calm.lastIndexOf(true)<calm.indexOf(false));
+     if(heads.includes(hero))assert.ok(calm.lastIndexOf(true)<calm.indexOf(false));
      // Patterns made for this kind of passage come first.
      if(patterns[list[0]-first])assert.ok(patterns[list[0]-first].modes.includes(mode));
    }
@@ -553,7 +572,7 @@ test('the automatic show runs through every pattern before one returns, each und
  const c=new Conductor(),seq=[];let scene=0,serial;
  for(let i=0;i<60*60*22;i++){
    const cue=c.step({dt:1/60,bpm:128,beat:demo.b,signal:demoMix(demo.b,demo.update(1/60)),auto:true,scene,bars:0,threshold:52,artist:true,roster});
-   if(cue.change!==undefined){scene=cue.change;seq.push([cue.phrase,scene]);if(serial!==undefined)assert.equal(cue.look,serial+1);serial=cue.look}
+   if(cue.change!==undefined){scene=cue.change;seq.push([cue.look,scene]);if(serial!==undefined)assert.equal(cue.look,serial+1);serial=cue.look}
  }
  const shown=seq.map(s=>s[1]).filter(id=>id>=first);
  assert.equal(new Set(shown.slice(0,40)).size,40);

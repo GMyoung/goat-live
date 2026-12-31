@@ -20,3 +20,4 @@ archive-first-version/*
 site/assets/eastern-dragon.glb
 site/assets/*.ply.gz
 dragon-blender.py
+preview/

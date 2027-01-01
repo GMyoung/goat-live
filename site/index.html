@@ -63,6 +63,12 @@
   <button id="references" class="action" aria-controls="sources" aria-expanded="false">Visual sources (R)</button>
   <label id="worldRow">Art direction<select id="world"><option value="locked" selected>Locked · 3 fluids, 40 patterns, one palette</option><option value="open">Open · 15 fluids, original colours</option></select></label>
   <label class="row" id="fusionRow">Gold fusion<input id="fusion" type="checkbox" checked></label>
+  <div id="clubRow">
+    <label for="clubFrequency">Jade Dragon frequency <output id="clubValue" for="clubFrequency">20%</output></label>
+    <input id="clubFrequency" type="range" min="0" max="40" step="5" value="20" aria-describedby="clubHint">
+    <p id="clubHint"></p>
+    <button class="action" id="clubAuto" hidden>Switch to Auto mix</button>
+  </div>
   <p id="credit"></p>
   <div id="geometry">
     <p>Ink dragon · Chen Rong · Nine Dragons, 1244</p>

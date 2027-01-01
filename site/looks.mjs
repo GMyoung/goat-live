@@ -14,9 +14,9 @@ const fluidFit={bass:[1,0,12],air:[12,0,1],break:[12,0,1],drop:[12,1,0],groove:[
 // calm first and the others only once those have all played. An ident dims
 // the centre itself, so it can open any pattern. One fluid joins after every
 // third pattern.
-export function roster(mode,look){
+export function roster(mode,look,cycle=heroes){
  // The number is that of the look, which is what a hero holds.
- const hero=heroes[look%heroes.length],fluids=fluidFit[mode]||fluidFit.groove;
+ const hero=cycle[look%cycle.length],fluids=fluidFit[mode]||fluidFit.groove;
  if(hero==='dragon')return fluids;
  const all=patterns.map((_,i)=>i),open=all.filter(i=>!['goat','ram'].includes(hero)||patterns[i].goat);
  const fits=i=>patterns[i].modes.includes(mode);

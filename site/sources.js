@@ -19,7 +19,7 @@ export function catalog(container){
  }
  item('Auto mix · 返回自动演出','按 R 重新打开索引。点选单幕时会暂停自动换场。','#auto');
  heading('01   正在使用 · 主体');
- item('Jade Dragon Social Club · 字标','用演出字体现场绘制，约四成的画面以它开场，停留四小节。','#club','#club');
+ item('Jade Dragon Social Club · 字标','用演出字体现场绘制。自动混合默认每 20 幕出现 4 次，按 S 可调频率，停留时间跟随场景。','#club','#club');
  item('Harvey · 标志','随构建嵌入的像素，约百分之五的画面以它开场。','#logo','#logo');
  item('陈容 · 九龙图卷','1244 年，波士顿美术馆。取持珠龙局部的墨色数据，制作分区浮雕和实时动作。','https://commons.wikimedia.org/wiki/File:Chen_Rong_-_Nine_Dragons.jpg','#ink');
  item('Original goat · Baphomet V3','本项目存档原图 ritual.png · 190,000 个采样点。保留 V3 粒子程序，加入随密度流动的背景。','#goat','#goat');

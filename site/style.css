@@ -170,7 +170,10 @@ output{float:right;color:#aaa;font:13px Mono}
 #gallery button{min-width:0}
 @media(max-width:620px){#deck{font-size:12px;margin-left:0;padding:6px 2px}.brand strong{display:none}}
 @media(max-width:380px){.brand svg{display:none}}
-body:not(.artist) #fusionRow,body:not(.artist) #worldRow{display:none}
+body:not(.artist) #fusionRow,body:not(.artist) #worldRow,body:not(.artist) #clubRow{display:none}
+#clubValue{color:var(--accent)}
+#clubHint{margin-top:4px}
+#clubAuto{margin-top:8px;width:100%}
 #gallery button.out{opacity:.38}
 #wall{position:fixed;inset:0;z-index:6;background:#030303}
 #wall[hidden]{display:none}

@@ -1,6 +1,6 @@
 import {catalog} from './sources.js';
 import {readOBJ} from './local-model.mjs';
-import {partner,Pairing,world} from './arrange.mjs';
+import {partner,Pairing,world,clubPercent,rotation} from './arrange.mjs';
 import {Director} from './drift/director.js';
 import {Conductor,demoMix} from './mix.mjs';
 import {Transients,demoHits} from './hits.mjs';
@@ -74,6 +74,27 @@ const bank=artists.concat(patterns.map(p=>[p.name,p.bed===1?'#ff3a24':p.bed===12
 let artist=deck.value==='artist',scenes=artist?bank:lunar;
 // Locked world: the automatic show stays on three fluids and one shared palette.
 const locked=()=>artist&&$('world').value==='locked';
+const frequency=$('clubFrequency');
+frequency.value=clubPercent(d.s.clubFrequency);
+let cycle=rotation(+frequency.value);
+const showRoster=(mode,look)=>roster(mode,look,cycle);
+function frequencyLabel(){
+ const percent=+frequency.value;
+ $('clubValue').textContent=percent+'%';
+ $('clubHint').textContent=percent?percent/5+' of 20 scenes in Auto mix':'Off in Auto mix';
+ $('clubAuto').hidden=locked()&&auto&&$('fusion').checked&&$('subject').value==='auto'
+}
+frequency.oninput=()=>{
+ cycle=rotation(+frequency.value);
+ d.set('clubFrequency',+frequency.value);
+ frequencyLabel()
+};
+$('clubAuto').onclick=()=>{
+ $('world').value='locked';
+ if(location.hash==='#auto')deepLink();
+ else location.hash='#auto'
+};
+frequencyLabel();
 for(const key of ['shaders','meme','scroll','showTitle','name'])$(key).closest('label').classList.add('lunar-only');
 let weights=scenes.map((_,i)=>+(i===0)),start=weights,transition=1,duration=1;
 const pad=i=>String(i+1).padStart(2,'0');
@@ -105,11 +126,11 @@ deck.onchange=()=>{
  conductor=new Conductor();cue={mode:'groove',shot:'portrait'};
  scene=0;memeTime=0;transition=1;burst=0;
  weights=start=scenes.map((_,i)=>+(i===0));
- buildTiles();label();deck.blur();
+ buildTiles();label();frequencyLabel();deck.blur();
  if(!running)render(performance.now(),true)
 };
-$('fusion').onchange=()=>{label();$('subject').disabled=!$('fusion').checked};
-$('subject').onchange=()=>{$('subject').blur();if(!running)render(performance.now(),true)};
+$('fusion').onchange=()=>{label();frequencyLabel();$('subject').disabled=!$('fusion').checked};
+$('subject').onchange=()=>{frequencyLabel();$('subject').blur();if(!running)render(performance.now(),true)};
 function pairLabel(){
  const fusion=artist&&$('fusion').checked;
  const fluid=artist&&!isPattern(scene);
@@ -147,15 +168,15 @@ function stepScene(n){
  change(strip[(Math.max(i,n>0?-1:0)+n+strip.length)%strip.length])
 }
 $('prev').onclick=()=>stepScene(-1);$('next').onclick=()=>stepScene(1);
-$('world').onchange=()=>{label();$('world').blur()};
-$('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-checked',String(auto));conductor.since=0};
+$('world').onchange=()=>{label();frequencyLabel();$('world').blur()};
+$('auto').onclick=()=>{auto=!auto;$('auto').setAttribute('aria-checked',String(auto));conductor.since=0;frequencyLabel()};
 function meme(){if(artist)return;memeTime=7;burst=.7}
 d.onBar=()=>{};
 // DRIFT handles tempo lock. The live mixer detects the first returning kick independently.
 function conduct(f,dt){
  const signal=d.source==='demo'?d.demo.out:d.an.out;
  cue=conductor.step({dt,bpm:d.clock.bpm,beat:f.beats,signal,auto,scene,artist,
-   bars:+$('length').value,threshold:+$('threshold').value,blackout:$('blackout').checked,roster:locked()?roster:null,strike:f.drum.kick});
+   bars:+$('length').value,threshold:+$('threshold').value,blackout:$('blackout').checked,roster:locked()?showRoster:null,strike:f.drum.kick});
  if(cue.hit){
    burst=1;
    if(!artist&&auto&&$('meme').checked&&++dropCount%3===0)meme()
@@ -366,7 +387,7 @@ function render(now,refresh=false){
  }
  // Dynamics at 0% keeps the picture fully lit. At 100% it follows the energy ladder.
  const level=1-(+$('dynamics').value/100)*(1-(cue.energy??1));
- const m={shared:{},t,level,impact,spectrum:ears.data,force:+$('impact').value/100,world:locked(),artist,dt,refresh,model:customModel,subject:$('subject').value,counterpoint,bpm:d.clock.bpm,fusion:$('fusion').checked,segue:duration*60/d.clock.bpm,
+ const m={shared:{},t,level,impact,spectrum:ears.data,force:+$('impact').value/100,world:locked(),heroes:cycle,artist,dt,refresh,model:customModel,subject:$('subject').value,counterpoint,bpm:d.clock.bpm,fusion:$('fusion').checked,segue:duration*60/d.clock.bpm,
    audioLevels:artist?waveform(d.source==='demo'?null:d.audio,f,t):null,form:$('form').value,weights,scene,cut,amount:Math.sin(Math.PI*transition)**2,signalMix:+$('signal').value/100,fine:+$('pointSize').value/100,speed:sp,burst:sp*(burst+.3*Math.sin(transition*Math.PI)+.008*f.kick),hero,title,
    cue,meme:memeTime>0,beat:f.beats,camera:$('camera').checked&&memeTime<=0,
    hasTitle:$('showTitle').checked,shaders:$('shaders').checked,

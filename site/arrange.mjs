@@ -5,11 +5,7 @@ const partners=[12,0,12,1,0,12,1,0,12,0,1,0,1,0,12];
 // show. Each new look takes the next hero state, so the goat, a passage of
 // pure fluid and the ink dragon follow one another and never share a look.
 export const world=[0,1,12];
-// Twenty looks make one round, and no two neighbours share a hero, so every
-// cut changes the subject as well as the picture. The Jade Dragon Social Club
-// wordmark takes eight looks. The Harvey logo opens one and leaves within a
-// second. The western goat, the Chinese ram and the ink dragon lead two each,
-// and five stay pure.
+// The Harvey logo opens one look per round and leaves within a second.
 export const LOGO_SECONDS=.8;
 // Ways for the outgoing frame to leave. 0 is a plain hard cut. In all the
 // others the old frame is torn, burnt, thrown or smeared while it goes.
@@ -24,8 +20,22 @@ export function exit(look,mode,hit){
  const style=order[look%order.length];
  return {style,beats:style?(mode==='break'?.9:.5):0}
 }
-export const heroes=['goat','club','fluid','club','dragon','club','ram','club','fluid','logo',
- 'goat','club','dragon','club','ram','fluid','club','fluid','club','fluid'];
+// These slots restore the original show at 40%. Spread the wordmarks out
+// at lower settings and never place one next to Harvey, even across rounds.
+const clubSlots=[
+ [],[5],[1,11],[5,11,18],[1,5,11,16],[3,7,11,16,18],
+ [1,5,7,11,13,16],[1,3,5,7,11,13,16],[1,3,5,7,11,13,16,18]
+];
+export function clubPercent(value){
+ return Number.isInteger(value)&&value>=0&&value<=40&&value%5===0?value:20
+}
+export function rotation(percent){
+ const cycle=['goat','dragon','fluid','ram','dragon','goat','ram','dragon','fluid','logo',
+   'goat','ram','dragon','fluid','ram','fluid','dragon','fluid','goat','fluid'];
+ for(const slot of clubSlots[clubPercent(percent)/5])cycle[slot]='club';
+ return cycle
+}
+export const heroes=rotation();
 export const heads=['goat','ram'];
 const features=['alloy','flame','spill','dragon','spill','alloy','flame','goat','alloy','dragon','spill','flame','spill','goat','dragon'];
 export function partner(id,mode){
@@ -92,7 +102,9 @@ export class Arrangement{
    if(cutting){this.serial=serial;this.lookAge=0;this.lookTime=0;this.quick=true;this.struck=!!cue.hit}
    else{this.lookAge+=step;this.lookTime+=dt}
    if(cue.hit)this.quick=true;
-   const lead=m.world?heroes[serial%heroes.length]:null;
+   // A live slider adjustment applies at the next cut, never mid-look.
+   if(cutting||!this.cycle)this.cycle=m.heroes??heroes;
+   const lead=m.world?this.cycle[serial%this.cycle.length]:null;
    let wanted='fluid';
    if(mode!=='auto')wanted=mode;
    // The Harvey logo is a flash: it is gone again within a second.
@@ -103,7 +115,7 @@ export class Arrangement{
    // Locked world: one hero state per look. A drop that lands on a pure look
    // brings a head, and not the one of the look before or after it.
    else if(lead==='fluid'&&this.struck){
-     if(cutting)this.guest=heads.find(k=>k!==this.kind&&k!==heroes[(serial+1)%heroes.length])||'fluid';
+     if(cutting)this.guest=heads.find(k=>k!==this.kind&&k!==this.cycle[(serial+1)%this.cycle.length])||'fluid';
      wanted=this.guest
    }
    else if(lead)wanted=lead;

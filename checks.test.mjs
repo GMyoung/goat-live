@@ -273,7 +273,7 @@ test('artist routing separates bass and treble and uses every artist before repe
    assert.equal(new Set([0,...r.changes.slice(0,14)]).size,15)
  }
 })
-import {partner,Pairing,Arrangement,world,heroes,heads,exit,exits,LOGO_SECONDS} from './site/arrange.mjs';
+import {partner,Pairing,Arrangement,world,heroes,heads,exit,exits,LOGO_SECONDS,rotation} from './site/arrange.mjs';
 import {ram,strokes} from './site/ram.mjs';
 test('the locked world rotates only its three fluids and never repeats one before the others',()=>{
  assert.deepEqual(world,[0,1,12]);
@@ -290,11 +290,39 @@ test('the locked world rotates only its three fluids and never repeats one befor
  for(let i=0;i<=80*30&&first===undefined;i++)first=c.step({dt:1/60,bpm:120,beat:i/30,signal:low,auto:true,scene,bars:0,threshold:52,artist:true,roster:world}).change;
  assert.ok(world.includes(first));
 });
+test('Jade Dragon settings keep the Harvey flash and the scheduled subjects in sync',()=>{
+ for(const invalid of [null,undefined,-5,3,45,'20',NaN])assert.deepEqual(rotation(invalid),rotation(20));
+ for(let percent=0;percent<=40;percent+=5){
+   const cycle=rotation(percent),show=new Arrangement();
+   assert.equal(cycle.length,20);
+   assert.equal(cycle.filter(h=>h==='club').length,percent/5);
+   assert.equal(cycle.filter(h=>h==='logo').length,1);
+   for(let look=0;look<40;look++){
+     const lead=cycle[look%20],next=cycle[(look+1)%20];
+     assert.notEqual(lead,next);
+     if(['club','logo'].includes(lead))assert.ok(!['club','logo'].includes(next));
+     const q=show.update({high:0,bass:0,kick:0},{cue:{look},dt:1/60,bpm:120,scene:0,speed:1,world:true,heroes:cycle});
+     assert.equal(q.kind,lead==='dragon'?'scroll':lead);
+     assert.equal(roster('groove',look,cycle).some(id=>id>=first),lead!=='dragon');
+   }
+ }
+});
+test('changing frequency waits for the cut and zero still allows a Jade Dragon solo',()=>{
+ const show=new Arrangement(),off=rotation(0);
+ const frame=(look,cycle,subject='auto')=>show.update({high:0,bass:0,kick:0},
+   {cue:{look},dt:1/30,bpm:120,scene:0,speed:1,world:true,heroes:cycle,subject});
+ assert.equal(frame(1,rotation(40)).kind,'club');
+ for(let i=0;i<60;i++)assert.equal(frame(1,off).kind,'club');
+ assert.equal(frame(2,off).kind,'fluid');
+ assert.equal(frame(3,off).kind,'ram');
+ assert.equal(frame(4,off,'club').kind,'club');
+});
 test('every cut changes the subject, the idents keep their share and the logo leaves within a second',()=>{
  assert.equal(heroes.length,20);
  const share=name=>heroes.filter(h=>h===name).length/heroes.length;
- assert.equal(share('club'),.4);assert.equal(share('logo'),.05);
- assert.equal(share('goat'),.1);assert.equal(share('ram'),.1);assert.equal(share('dragon'),.1);
+ assert.equal(share('club'),.2);assert.equal(share('logo'),.05);
+ assert.equal(share('goat'),.15);assert.equal(share('ram'),.15);assert.equal(share('dragon'),.15);
+ assert.equal(share('fluid'),.3);
  assert.equal(heroes[0],'goat');
  // No look has the hero of the one before it: a goat never cuts to a goat.
  heroes.forEach((h,i)=>assert.notEqual(h,heroes[(i+1)%20]));
@@ -329,7 +357,7 @@ test('every cut changes the subject, the idents keep their share and the logo le
    assert.equal(heroes[22%20],'fluid');
    hit=true;
    for(let i=0;i<fps;i++){const q=frame(22);assert.ok(heads.includes(q.kind));assert.ok(q.goat>.99)}
-   assert.equal(frame(23).kind,'club');
+   assert.equal(frame(23).kind,'ram');
    assert.ok(a.state.ember>.9);
  }
  // The ram is built from curves alone: the same drawing every time, mirrored, with no pentagram.
